@@ -1,80 +1,46 @@
-import { useState } from 'react';
-import './App.css';
+import { useState } from "react";
+import { split } from "./split";
+import "./App.css";
 
-function App() {
-  return (
-    <div className="App">
-      <h1>Tip Calculator 💰</h1>
-      <TipCalculator />
-    </div>
-  );
-}
+const money = cents => "$" + (cents / 100).toFixed(2);
 
-function TipCalculator() {
+export default function App() {
   const [bill, setBill] = useState("");
-  const [percentage1,setPercentage1] = useState(0);
-  const [percentage2,setPercentage2] = useState(0);
+  const [people, setPeople] = useState("2");
+  const [ratings, setRatings] = useState([0, 0]);
+  const result = split(bill, ratings[0], ratings[1], Number(people));
 
-  const tip =(bill *(percentage1 +percentage2)/ 2 / 100) ;
-  
- function handleReset(){
-  setBill('');
-  setPercentage1(0);
-  setPercentage2(0);
-
- }
   return (
-    <div className="tip-calculator">
-      <BillInput bill= {bill} onsetbill = {setBill} />
-      <SelectPercentage percentage ={percentage1} onselect = {setPercentage1}>How did you like the service?</SelectPercentage>
-      <SelectPercentage percentage = {percentage2} onselect = {setPercentage2}>
-        How did your friend like the service?
-      </SelectPercentage>
-
-      {bill>0 && (
-        <>
-        <Output bill={bill} tip = {tip} />
-      <Reset  onReset = {handleReset}/>
-        </>
-      )}
-    </div>
+    <main className="App">
+      <h1>Tip calculator</h1>
+      <section className="tip-calculator">
+        <label className="input-group">Bill amount ($)
+          <input type="number" min="0.01" max="1000000000" step="0.01" placeholder="0.00"
+            value={bill} onChange={e => setBill(e.target.value)} />
+        </label>
+        {["Your service rating", "Your friend’s rating"].map((label, i) =>
+          <label key={label} className="input-group">{label}
+            <select value={ratings[i]} onChange={e =>
+              setRatings(ratings.map((rate, j) => i === j ? Number(e.target.value) : rate))}>
+              {[0, 5, 10, 15, 20, 25].map(rate => <option key={rate} value={rate}>{rate}%</option>)}
+            </select>
+          </label>
+        )}
+        <label className="input-group">Split between
+          <input type="number" min="1" max="100" value={people} onChange={e => setPeople(e.target.value)} />
+        </label>
+        <div role="status">
+          {result ? <>
+            <p>Tip ({result.rate}%) · {money(result.tip)}</p>
+            <h2>Total {money(result.total)}</h2>
+            <p>{Number(people) - result.extra} × {money(result.each)}
+              {result.extra > 0 && <> + {result.extra} × {money(result.each + 1)}</>}</p>
+          </> : bill && <p>Enter a positive bill with up to two decimals and 1–100 people.</p>}
+        </div>
+        <button className="reset-btn" onClick={() => {
+          setBill(""); setRatings([0, 0]); setPeople("2");
+        }}>Reset</button>
+      </section>
+    </main>
   );
 }
-
-function BillInput({bill,onsetbill}) {
-  return (
-    <div className="input-group">
-      <label>How much was the bill?</label>
-      <input type="number" placeholder="Bill value" value={bill} onChange={(e)=>onsetbill(Number(e.target.value))} />
-    </div>
-  );
-}
-
-function SelectPercentage({ children,percentage,onselect }) {
-  return (
-    <div className="input-group">
-      <label>{children}</label>
-      <select value={percentage} onChange={e=>onselect(Number(e.target.value))}>
-        <option value="0">Dissatisfied (0%)</option>
-        <option value="5">It was ok (5%)</option>
-        <option value="10">It was good (10%)</option>
-        <option value="20">Absolutely amazing (20%)</option>
-      </select>
-    </div>
-  );
-}
-
-function Output({ bill, tip }) {
-  return (
-    <h3 className="output">
-      Your Pay: ${ (bill + tip).toFixed(2) } (${bill.toFixed(2)} + ${tip.toFixed(2)} tip)
-    </h3>
-  );
-}
-
-
-function Reset({onReset}) {
-  return <button  onClick={onReset} className="reset-btn">Reset</button>;
-}
-
-export default App;
